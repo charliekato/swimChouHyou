@@ -10,7 +10,11 @@ from openpyxl.styles import Side
 from copy import copy
 from itertools import groupby
 from openpyxl.utils.cell import coordinate_from_string
-from openpyxl.utils import column_index_from_string
+from openpyxl.utils import column_index_from_string, get_column_letter
+from openpyxl.utils.cell import range_boundaries
+from openpyxl.worksheet.pagebreak import Break
+from openpyxl.cell.cell import MergedCell
+from openpyxl.formula.translate import Translator
 
 
 # ==========================================
@@ -204,8 +208,11 @@ class LaneWriter:
         # 現在の段で使用した行数
         self.used = 0
 
-        # テンプレートのページ数
+        # 現在のテンプレートページ数。
+        # 必要になれば、最後のページを複製して自動的に増やす。
         self.pages = len(ws.row_breaks.brk) + 1
+
+        print(f"テンプレートページ数: {self.pages}")
 
     # --------------------------------------
     # 現在位置
@@ -239,16 +246,99 @@ class LaneWriter:
     # 次の段へ
     # --------------------------------------
 
+    def add_page(self):
+        """テンプレート最後のページを複製して、ページを1枚追加する。"""
+
+        source_start = (self.pages - 1) * self.PAGE_ROWS + 1
+        source_end = source_start + self.PAGE_ROWS - 1
+        dest_start = source_end + 1
+        dest_end = dest_start + self.PAGE_ROWS - 1
+
+        # ページ内のセル内容・書式を複製する。
+        for row in range(source_start, source_end + 1):
+            dest_row = dest_start + (row - source_start)
+
+            source_dim = self.ws.row_dimensions[row]
+            dest_dim = copy(source_dim)
+            dest_dim.index = dest_row
+            self.ws.row_dimensions[dest_row] = dest_dim
+
+            for col in range(1, self.ws.max_column + 1):
+                source = self.ws.cell(row=row, column=col)
+                target = self.ws.cell(row=dest_row, column=col)
+
+                if source.has_style:
+                    target._style = copy(source._style)
+
+                if source.number_format:
+                    target.number_format = source.number_format
+
+                if not isinstance(source, MergedCell):
+                    value = source.value
+                    if isinstance(value, str) and value.startswith("="):
+                        try:
+                            value = Translator(
+                                value, origin=source.coordinate
+                            ).translate_formula(target.coordinate)
+                        except Exception:
+                            # 翻訳できない特殊な数式は元の式を維持する。
+                            pass
+                    target.value = value
+
+                    if source.hyperlink:
+                        target._hyperlink = copy(source.hyperlink)
+                    if source.comment:
+                        target.comment = copy(source.comment)
+
+        # ページ内のセル結合も同じ位置関係で複製する。
+        source_merges = [
+            str(rng)
+            for rng in self.ws.merged_cells.ranges
+            if rng.min_row >= source_start and rng.max_row <= source_end
+        ]
+
+        for merge_ref in source_merges:
+            min_col, min_row, max_col, max_row = range_boundaries(merge_ref)
+            row_offset = dest_start - source_start
+            new_ref = (
+                f"{get_column_letter(min_col)}{min_row + row_offset}:"
+                f"{get_column_letter(max_col)}{max_row + row_offset}"
+            )
+            self.ws.merge_cells(new_ref)
+
+        # 新しいページの直前に手動改ページを追加する。
+        self.ws.row_breaks.append(Break(id=source_end))
+
+        # 印刷範囲が設定されていれば、追加したページまで拡張する。
+        print_area = self.ws.print_area
+        if print_area:
+            area_ref = print_area.split("!")[-1]
+            try:
+                min_col, min_row, max_col, max_row = range_boundaries(area_ref)
+                if max_row >= source_end:
+                    self.ws.print_area = (
+                        f"{get_column_letter(min_col)}{min_row}:"
+                        f"{get_column_letter(max_col)}{dest_end}"
+                    )
+            except ValueError:
+                # 複数範囲など、単一範囲として解釈できない場合は変更しない。
+                pass
+
+        self.pages += 1
+        print(
+            f"テンプレートページを追加: {self.pages}ページ "
+            f"(行 {dest_start}-{dest_end})"
+        )
+
     def next_segment(self):
 
         self.segment += 1
         self.used = 0
 
-        if self.segment >= self.pages * 2:
-
-            raise ValueError(
-                "テンプレートのページ数を超えました。"
-            )
+        # 次の段が未作成のページに入る場合、ページを自動追加する。
+        required_page = self.segment // 2
+        if required_page >= self.pages:
+            self.add_page()
 
     # --------------------------------------
     # セル書き込み
