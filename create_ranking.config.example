@@ -1,0 +1,7 @@
+{
+    "Server": "localhost",
+    "PassWord": "",
+    "EventNo" : 15,
+    "PrgNo" : 1,
+    "TemplateFile" : "C:\\Users\\ykato\\source\\repos\\swimChouHyou\\templates\\種目別競技結果インクルーシブ大会用.xlsx"
+}
