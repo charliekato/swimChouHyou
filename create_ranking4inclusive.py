@@ -228,6 +228,7 @@ def main():
             所属名,
             学種,
             ゴール,
+            棄権印刷マーク,
             クラス名称,
             ポイント,
             リアクション
@@ -258,13 +259,49 @@ def main():
 #            ws.cell(excel_row, 学年col).value = row.学種
 #        else:
 #            ws.cell(excel_row, 学年col).value = f"{row.学種[0]}{row.学年}"
-        write_excel_cell(ws,excel_row, 記録col, row.ゴール,12)
+        if row.棄権印刷マーク == "" :
+            write_excel_cell(ws,excel_row, 記録col, row.ゴール,12)
+        else:
+            write_excel_cell(ws,excel_row, 記録col, row.棄権印刷マーク,12)
         write_excel_cell(ws,excel_row, ポイントcol, str(row.ポイント))
         # 既存の書式を維持しながら左寄せに変更
         cell_horizontal_alignment(ws,excel_row,ポイントcol,"left")
         write_excel_cell(ws, excel_row+1,リアクションcol,f"({row.リアクション})",10)
         match lapunit:
             case 50:
+                match distance:
+                    case "1500m" :
+                        for j  in range(0,10) :
+                            this_row=excel_row+1
+                            this_column = s1500+j*lapinterval
+                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                            this_row +=1
+                            write_excel_cell(ws,this_row,this_column,row[j*2+21],10)
+                            this_row +=1
+                            write_excel_cell(ws,this_row,this_column,row[j*2+41],10)
+                    case " 800m" :
+                        for j in range(0,8) :
+                            this_row=excel_row+1
+                            this_column = s800+j*lapinterval
+                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                            this_row += 1
+                            write_excel_cell(ws,this_row,this_column,row[j*2+17],10)
+                    case " 400m" :
+                        for j in range(0,8):
+                            this_row=excel_row+1
+                            this_column = s400+j*lapinterval
+                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                    case " 200m" :
+                        for j in range(0,4):
+                            this_row=excel_row+1
+                            this_column = s200+j*lapinterval
+                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                    case " 100m" :
+                        for j in range(0,2):
+                            this_row=excel_row+1
+                            this_column = s100+j*lapinterval
+                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+            case 25:
                 match distance:
                     case "1500m" :
                         for j  in range(0,10) :
