@@ -100,7 +100,7 @@ def main():
 # SQL Server 接続文字列 
         connectionString = (
             "DRIVER={ODBC Driver 18 for SQL Server};"
-            "SERVER=localhost;"
+            "SERVER=localhost\\SQLEXPRESS;"
             "DATABASE=sw;"
             "Trusted_Connection=yes;"
             "TrustServerCertificate=yes;"
