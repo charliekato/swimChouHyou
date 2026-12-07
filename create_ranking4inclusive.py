@@ -90,6 +90,7 @@ def main():
     template = config["TemplateFile"]
     server = config["Server"]
     password = config["PassWord"]
+    autoClose = config["excelClose"]
 
 
     if server.lower() in (
@@ -359,10 +360,15 @@ def main():
         # 特定のシートだけ印刷する場合
         # wb.Worksheets("ランキング").PrintOut()
 
-        wb.Close(SaveChanges=False)
+        if autoClose==1:
+            wb.Close(SaveChanges=False)
 
+    except:
+        print("something wrong happened while opening excel...")
+        
     finally:
-        excel.Quit()
+        if autoClose==1:
+            excel.Quit()
 
 if __name__ == "__main__":
     main()

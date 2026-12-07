@@ -3,5 +3,6 @@
     "PassWord": "",
     "EventNo" : 15,
     "PrgNo" : 1,
-    "TemplateFile" : "種目別競技結果インクルーシブ大会用.xlsx"
+    "TemplateFile" : "種目別競技結果インクルーシブ大会用.xlsx",
+    "excelClose" : 0
 }
