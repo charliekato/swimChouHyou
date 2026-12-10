@@ -90,7 +90,7 @@ def main():
     template = config["TemplateFile"]
     server = config["Server"]
     password = config["PassWord"]
-    autoClose = config["excelClose"]
+    excelAutoClose = int(config["excelAutoClose"])
 
 
     if server.lower() in (
@@ -196,16 +196,38 @@ def main():
     s200 = get_cell_info(wb,ws,"L200start")[1]
     s100 = get_cell_info(wb,ws,"L100start")[1]
     # ラップの距離をheader 部分に書き込む
-    lapstr = ["50m","100m","150m","200m"]
-    match distance:
-        case " 200m":
-            for j in range(0,4):
-                this_column = s200+j*lapinterval
-                write_excel_cell(ws,laprow,this_column,lapstr[j],10)
-        case " 100m":
-            for j in range(0,2):
-                this_column = s100+j*lapinterval
-                write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+    match lapunit:
+        case 50:
+            lapstr = ["50m","100m","150m","200m","250m","300m","350m","400m"]
+            match distance:
+                case " 400m":
+                    for j in range(0,8):
+                        this_column = s400+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+                case " 200m":
+                    for j in range(0,4):
+                        this_column = s200+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+                case " 100m":
+                    for j in range(0,2):
+                        this_column = s100+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+        case 25:
+            lapstr = ["50m","100m","150m","200m","250m","300m","350m","400m"]
+            match distance:
+                case " 400m":
+                    for j in range(0,8):
+                        this_column = s400+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+                case " 200m":
+                    for j in range(0,4):
+                        this_column = s200+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+                case " 100m":
+                    for j in range(0,2):
+                        this_column = s100+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+
 
 
 
@@ -244,16 +266,35 @@ def main():
         cursor.execute(sql, eventNo, prgNo)
         rows = cursor.fetchall()
 
+    # 印刷順を整理する
+    # 1. 棄権・失格ではない選手
+    # 2. 失格の選手
+    # 3. 棄権の選手
+    # 同じ区分内では SQL の取得順を維持する
+    def print_order(row):
+        mark = row.棄権印刷マーク or ""
+        if mark == "":
+            return 0
+        elif mark in ("失格", "失格1", "失格2", "失格3", "失格4"):
+            return 1
+        elif mark == "棄権":
+            return 2
+        else:
+            return 3
+
+    rows = sorted(rows, key=print_order)
+
     # Excel に書き込み
     for i, row in enumerate(rows):
 
         excel_row = startRow + i * rowInterval
 
 
-        write_excel_cell(ws,excel_row, 順位col, str(row.順位),12)
+        if row.棄権印刷マーク == "":
+            write_excel_cell(ws,excel_row, 順位col, str(row.順位),12)
+
         write_excel_cell(ws,excel_row, 組_水路col, f"{row.組}/{row.水路}",12)
         write_excel_cell(ws,excel_row, 氏名col, row.氏名,12)
-        write_excel_cell(ws,excel_row, 所属col, row.所属名,12)
         write_excel_cell(ws,excel_row, 所属col, row.所属名,12)
         write_excel_cell(ws,excel_row, クラスcol, row.クラス名称,12)
 #        if row.学種=="一般" :
@@ -262,79 +303,79 @@ def main():
 #            ws.cell(excel_row, 学年col).value = f"{row.学種[0]}{row.学年}"
         if row.棄権印刷マーク == "" :
             write_excel_cell(ws,excel_row, 記録col, row.ゴール,12)
+            write_excel_cell(ws,excel_row, ポイントcol, str(row.ポイント))
+            # 既存の書式を維持しながら左寄せに変更
+            cell_horizontal_alignment(ws,excel_row,ポイントcol,"left")
+            write_excel_cell(ws, excel_row+1,リアクションcol,f"({row.リアクション})",10)
+            match lapunit:
+                case 50:
+                    match distance:
+                        case "1500m" :
+                            for j  in range(0,10) :
+                                this_row=excel_row+1
+                                this_column = s1500+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                                this_row +=1
+                                write_excel_cell(ws,this_row,this_column,row[j*2+21],10)
+                                this_row +=1
+                                write_excel_cell(ws,this_row,this_column,row[j*2+41],10)
+                        case " 800m" :
+                            for j in range(0,8) :
+                                this_row=excel_row+1
+                                this_column = s800+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                                this_row += 1
+                                write_excel_cell(ws,this_row,this_column,row[j*2+17],10)
+                        case " 400m" :
+                            for j in range(0,8):
+                                this_row=excel_row+1
+                                this_column = s400+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                        case " 200m" :
+                            for j in range(0,4):
+                                this_row=excel_row+1
+                                this_column = s200+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                        case " 100m" :
+                            for j in range(0,2):
+                                this_row=excel_row+1
+                                this_column = s100+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                case 25:
+                    match distance:
+                        case "1500m" :
+                            for j  in range(0,10) :
+                                this_row=excel_row+1
+                                this_column = s1500+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                                this_row +=1
+                                write_excel_cell(ws,this_row,this_column,row[j*2+21],10)
+                                this_row +=1
+                                write_excel_cell(ws,this_row,this_column,row[j*2+41],10)
+                        case " 800m" :
+                            for j in range(0,8) :
+                                this_row=excel_row+1
+                                this_column = s800+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                                this_row += 1
+                                write_excel_cell(ws,this_row,this_column,row[j*2+17],10)
+                        case " 400m" :
+                            for j in range(0,8):
+                                this_row=excel_row+1
+                                this_column = s400+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                        case " 200m" :
+                            for j in range(0,4):
+                                this_row=excel_row+1
+                                this_column = s200+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                        case " 100m" :
+                            for j in range(0,2):
+                                this_row=excel_row+1
+                                this_column = s100+j*lapinterval
+                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
         else:
             write_excel_cell(ws,excel_row, 記録col, row.棄権印刷マーク,12)
-        write_excel_cell(ws,excel_row, ポイントcol, str(row.ポイント))
-        # 既存の書式を維持しながら左寄せに変更
-        cell_horizontal_alignment(ws,excel_row,ポイントcol,"left")
-        write_excel_cell(ws, excel_row+1,リアクションcol,f"({row.リアクション})",10)
-        match lapunit:
-            case 50:
-                match distance:
-                    case "1500m" :
-                        for j  in range(0,10) :
-                            this_row=excel_row+1
-                            this_column = s1500+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                            this_row +=1
-                            write_excel_cell(ws,this_row,this_column,row[j*2+21],10)
-                            this_row +=1
-                            write_excel_cell(ws,this_row,this_column,row[j*2+41],10)
-                    case " 800m" :
-                        for j in range(0,8) :
-                            this_row=excel_row+1
-                            this_column = s800+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                            this_row += 1
-                            write_excel_cell(ws,this_row,this_column,row[j*2+17],10)
-                    case " 400m" :
-                        for j in range(0,8):
-                            this_row=excel_row+1
-                            this_column = s400+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                    case " 200m" :
-                        for j in range(0,4):
-                            this_row=excel_row+1
-                            this_column = s200+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                    case " 100m" :
-                        for j in range(0,2):
-                            this_row=excel_row+1
-                            this_column = s100+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-            case 25:
-                match distance:
-                    case "1500m" :
-                        for j  in range(0,10) :
-                            this_row=excel_row+1
-                            this_column = s1500+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                            this_row +=1
-                            write_excel_cell(ws,this_row,this_column,row[j*2+21],10)
-                            this_row +=1
-                            write_excel_cell(ws,this_row,this_column,row[j*2+41],10)
-                    case " 800m" :
-                        for j in range(0,8) :
-                            this_row=excel_row+1
-                            this_column = s800+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                            this_row += 1
-                            write_excel_cell(ws,this_row,this_column,row[j*2+17],10)
-                    case " 400m" :
-                        for j in range(0,8):
-                            this_row=excel_row+1
-                            this_column = s400+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                    case " 200m" :
-                        for j in range(0,4):
-                            this_row=excel_row+1
-                            this_column = s200+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                    case " 100m" :
-                        for j in range(0,2):
-                            this_row=excel_row+1
-                            this_column = s100+j*lapinterval
-                            write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
         if (i+1) % 11 == 0:
             # insert 改ページ
             ws.row_breaks.append(Break(id=excel_row+3))
@@ -360,14 +401,14 @@ def main():
         # 特定のシートだけ印刷する場合
         # wb.Worksheets("ランキング").PrintOut()
 
-        if autoClose==1:
+        if excelAutoClose==1:
             wb.Close(SaveChanges=False)
 
     except:
         print("something wrong happened while opening excel...")
         
     finally:
-        if autoClose==1:
+        if excelAutoClose==1:
             excel.Quit()
 
 if __name__ == "__main__":
