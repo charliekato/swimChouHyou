@@ -27,10 +27,26 @@ def load_config():
 
     for key, value in config.items():
 
+        row = len(entries)
+
+        # Excel終了設定はチェックボックスで表示する
+        if key == "excelAutoClose":
+            var = tk.BooleanVar(value=(int(value) == 1))
+            entries[key] = var
+
+            ttk.Label(
+                frame,
+                text="Excelを自動終了する"
+            ).grid(row=row, column=0, sticky="w", padx=5, pady=5)
+
+            ttk.Checkbutton(
+                frame,
+                variable=var
+            ).grid(row=row, column=1, sticky="w", padx=5, pady=5)
+            continue
+
         var = tk.StringVar(value=str(value))
         entries[key] = var
-
-        row = len(entries) - 1
 
         ttk.Label(
             frame,
