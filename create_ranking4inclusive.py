@@ -78,6 +78,24 @@ def cell_horizontal_alignment(ws, row, column, align="center"):
     alignment.horizontal = align
     cell.alignment = alignment
 
+# ===== タイムの引き算 =====
+def subtract_time(time1, time2):
+    def to_seconds(s):
+        s = s.strip()
+        if ":" in s:
+            minutes, seconds = s.split(":")
+            return int(minutes) * 60 + float(seconds)
+        return float(s)
+
+    diff = to_seconds(time1) - to_seconds(time2)
+
+    minutes = int(diff // 60)
+    seconds = diff - minutes * 60
+
+    if minutes > 0:
+        return f"{minutes}:{seconds:05.2f}"
+    else:
+        return f"{seconds:.2f}"
 
 # ===== メイン処理 =====
 
@@ -196,10 +214,23 @@ def main():
     s200 = get_cell_info(wb,ws,"L200start")[1]
     s100 = get_cell_info(wb,ws,"L100start")[1]
     # ラップの距離をheader 部分に書き込む
+
     match lapunit:
+        case 100: 
+            lapstr = ["100m","200m","300m","400m","500m","600m","700m","800m"]
+            #please implement
         case 50:
-            lapstr = ["50m","100m","150m","200m","250m","300m","350m","400m"]
+            
+            lapstr = ["50m","100m","150m","200m","250m","300m","350m","400m",
+                      "450m","500m","550m","600m","650m","700m","750m","800m"]
+                      # should be expanded to 1500m ...
             match distance:
+                case " 800m":
+                    for j in range(0,8):
+                        this_column = s800+j*lapinterval
+                        write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+                        write_excel_cell(ws,laprow+1,this_column,lapstr[j+8],10)
+
                 case " 400m":
                     for j in range(0,8):
                         this_column = s400+j*lapinterval
@@ -213,20 +244,21 @@ def main():
                         this_column = s100+j*lapinterval
                         write_excel_cell(ws,laprow,this_column,lapstr[j],10)
         case 25:
-            lapstr = ["50m","100m","150m","200m","250m","300m","350m","400m"]
+            lapstr = ["25m","50m","75m","100m","125m","150m","175m","200m"]
             match distance:
-                case " 400m":
+                case " 200m":
                     for j in range(0,8):
                         this_column = s400+j*lapinterval
                         write_excel_cell(ws,laprow,this_column,lapstr[j],10)
-                case " 200m":
+                case " 100m":
                     for j in range(0,4):
                         this_column = s200+j*lapinterval
                         write_excel_cell(ws,laprow,this_column,lapstr[j],10)
-                case " 100m":
+                case "  50m":
                     for j in range(0,2):
                         this_column = s100+j*lapinterval
                         write_excel_cell(ws,laprow,this_column,lapstr[j],10)
+
 
 
 
@@ -352,28 +384,38 @@ def main():
                                 write_excel_cell(ws,this_row,this_column,row[j*2+21],10)
                                 this_row +=1
                                 write_excel_cell(ws,this_row,this_column,row[j*2+41],10)
-                        case " 800m" :
+                                if j>0 :
+                                    write_excel_cell(ws,this_row+1,this_column,f"({subtract_time(row[j],row[j-1])})",10)
+                        case " 400m" :
                             for j in range(0,8) :
                                 this_row=excel_row+1
                                 this_column = s800+j*lapinterval
-                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                                write_excel_cell(ws,this_row,this_column,row[j],10)
                                 this_row += 1
-                                write_excel_cell(ws,this_row,this_column,row[j*2+17],10)
-                        case " 400m" :
+                                write_excel_cell(ws,this_row,this_column,row[j],10)
+                                if j>0 :
+                                    write_excel_cell(ws,this_row+1,this_column,f"({subtract_time(row[j],row[j-1])})",10)
+                        case " 200m" :
                             for j in range(0,8):
                                 this_row=excel_row+1
                                 this_column = s400+j*lapinterval
-                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                        case " 200m" :
+                                write_excel_cell(ws,this_row,this_column,row[j],10)
+                                if j>0 :
+                                    write_excel_cell(ws,this_row+1,this_column,f"({subtract_time(row[j],row[j-1])})",10)
+                        case " 100m" :
                             for j in range(0,4):
                                 this_row=excel_row+1
                                 this_column = s200+j*lapinterval
-                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
-                        case " 100m" :
+                                write_excel_cell(ws,this_row,this_column,row[j],10)
+                                if j>0 :
+                                    write_excel_cell(ws,this_row+1,this_column,f"({subtract_time(row[j],row[j-1])})",10)
+                        case "  50m" :
                             for j in range(0,2):
                                 this_row=excel_row+1
                                 this_column = s100+j*lapinterval
-                                write_excel_cell(ws,this_row,this_column,row[j*2+1],10)
+                                write_excel_cell(ws,this_row,this_column,row[j],10)
+                                if j>0 :
+                                    write_excel_cell(ws,this_row+1,this_column,f"({subtract_time(row[j],row[j-1])})",10)
         else:
             write_excel_cell(ws,excel_row, 記録col, row.棄権印刷マーク,12)
         if (i+1) % 11 == 0:
