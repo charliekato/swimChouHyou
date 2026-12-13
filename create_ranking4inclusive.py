@@ -87,6 +87,10 @@ def subtract_time(time1, time2):
             return int(minutes) * 60 + float(seconds)
         return float(s)
 
+    if time1=="":
+        return ""
+    if time2=="":
+        return ""
     diff = to_seconds(time1) - to_seconds(time2)
 
     minutes = int(diff // 60)
